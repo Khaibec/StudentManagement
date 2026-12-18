@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -16,7 +16,8 @@ export class LoginComponent {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {
     this.loginForm = this.fb.group({
       username: ['', [Validators.required]],
@@ -24,8 +25,17 @@ export class LoginComponent {
     });
 
     if (this.authService.isLoggedIn()) {
-      this.router.navigate(['/dashboard']);
+      this.navigateAfterLogin();
     }
+  }
+
+  private navigateAfterLogin(): void {
+    const returnUrl = this.route.snapshot.queryParams['returnUrl'];
+    if (returnUrl && returnUrl.startsWith('/')) {
+      this.router.navigateByUrl(returnUrl);
+      return;
+    }
+    this.router.navigate([this.authService.isAdmin() ? '/dashboard' : '/profile']);
   }
 
   onSubmit(): void {
@@ -41,7 +51,7 @@ export class LoginComponent {
       (res) => {
         this.isLoading = false;
         if (res.success) {
-          this.router.navigate(['/dashboard']);
+          this.navigateAfterLogin();
         }
       },
       (err) => {

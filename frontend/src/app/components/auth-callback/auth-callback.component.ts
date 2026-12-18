@@ -53,7 +53,7 @@ export class AuthCallbackComponent implements OnInit {
         this.isSuccess = true;
 
         setTimeout(() => {
-          this.router.navigate(['/dashboard']);
+          this.router.navigate([this.authService.isAdmin() ? '/dashboard' : '/profile']);
         }, 1200);
       } else {
         this.isLoading = false;

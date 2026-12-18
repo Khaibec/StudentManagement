@@ -34,11 +34,51 @@ export class AuthService {
   }
 
   public isLoggedIn(): boolean {
-    return !!this.currentUserValue && !!this.getToken();
+    const token = this.getToken();
+    const user = this.currentUserValue;
+
+    // Kiểm tra có user và JWT token còn đúng định dạng, chưa hết hạn
+    if (!user || !this.isTokenValid(token)) {
+      if (user || token) {
+        this.clearAuth();
+      }
+      return false;
+    }
+
+    return true;
   }
 
   public isAdmin(): boolean {
     return this.currentUserValue?.role === 'Admin';
+  }
+
+  // Kiểm tra tài khoản hiện tại có thuộc danh sách role được phép hay không
+  public hasRole(allowedRoles: string[]): boolean {
+    const currentRole = this.currentUserValue?.role;
+    if (!currentRole) return false;
+    return allowedRoles.some((role) => role.toLowerCase() === currentRole.toLowerCase());
+  }
+
+  // Kiểm tra định dạng JWT (header.payload.signature) và thời hạn exp của token
+  public isTokenValid(token: string | null): boolean {
+    if (!token) return false;
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+
+    try {
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const payload = JSON.parse(atob(padded));
+      if (typeof payload !== 'object' || payload === null) {
+        return false;
+      }
+      if (typeof payload.exp === 'number' && Date.now() >= payload.exp * 1000) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   login(request: LoginRequest): Observable<ApiResponse<AuthResponse>> {
@@ -123,12 +163,16 @@ export class AuthService {
   }
 
   logout(): void {
+    this.clearAuth();
+    this.router.navigate(['/login']);
+  }
+
+  private clearAuth(): void {
     // Xóa sạch thông tin xác thực khỏi trình duyệt
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
     // Bắn thông báo null tới toàn bộ các component đang lắng nghe (để cập nhật lại giao diện Navbar, Menu...)
     this.currentUserSubject.next(null);
-    this.router.navigate(['/login']);
   }
 
   getToken(): string | null {

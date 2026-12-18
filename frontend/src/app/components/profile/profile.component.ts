@@ -46,7 +46,7 @@ export class ProfileComponent implements OnInit {
     this.loadProfile();
     this.loadLinkedAccounts();
 
-    // Lắng nghe kết quả điều hướng callback sau khi liên kết OAuth
+    // Lắng nghe kết quả điều hướng callback sau khi liên kết OAuth hoặc cảnh báo phân quyền
     this.route.queryParams.subscribe((params) => {
       if (params['linkSuccess'] === 'true') {
         const provider = params['provider'] || 'bên thứ ba';
@@ -54,6 +54,8 @@ export class ProfileComponent implements OnInit {
         this.loadLinkedAccounts();
       } else if (params['linkError']) {
         this.errorMessage = params['linkError'];
+      } else if (params['accessDenied'] === 'true') {
+        this.errorMessage = 'Bạn không có quyền truy cập trang quản trị này.';
       }
     });
   }

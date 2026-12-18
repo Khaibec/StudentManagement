@@ -9,16 +9,37 @@ import { EnrollmentsComponent } from './components/enrollments/enrollments.compo
 import { ProfileComponent } from './components/profile/profile.component';
 import { AuthCallbackComponent } from './components/auth-callback/auth-callback.component';
 import { AuthGuard } from './core/auth.guard';
+import { RoleGuard } from './core/role.guard';
 
 const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'auth/callback', component: AuthCallbackComponent },
+
+  // Các trang nội bộ: yêu cầu đã đăng nhập (chặn khách chưa đăng nhập)
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard] },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
   { path: 'students', component: StudentsComponent, canActivate: [AuthGuard] },
-  { path: 'classes', component: ClassesComponent, canActivate: [AuthGuard] },
-  { path: 'courses', component: CoursesComponent, canActivate: [AuthGuard] },
   { path: 'enrollments', component: EnrollmentsComponent, canActivate: [AuthGuard] },
+
+  // Các trang quản lý & thống kê: chỉ cho phép tài khoản có role Admin
+  {
+    path: 'dashboard',
+    component: DashboardComponent,
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['Admin'] }
+  },
+  {
+    path: 'classes',
+    component: ClassesComponent,
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['Admin'] }
+  },
+  {
+    path: 'courses',
+    component: CoursesComponent,
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['Admin'] }
+  },
+
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: '**', redirectTo: 'dashboard' }
 ];
